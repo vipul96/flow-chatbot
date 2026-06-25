@@ -1,0 +1,209 @@
+@startuml Flow Chatbot - All Scenarios (Dummy Data)
+title Flow Chatbot — Decision Tree (Dummy Data Coverage)
+skinparam backgroundColor #FEFEFE
+skinparam ActivityBackgroundColor #EEF2FF
+skinparam ActivityBorderColor #4F46E5
+skinparam NoteBackgroundColor #FFF7ED
+skinparam NoteBorderColor #F59E0B
+
+legend right
+  |= Demo constant |= Value |
+  | OTP | **123456** |
+  | Rajesh mobile | **9876543210** |
+  | Priya mobile | **9123456780** |
+  | Unregistered mobile | **9999888877** |
+  | Super Star (Rajesh) | **12345671287** / DOB **15-06-1985** |
+  | Health Assure (Rajesh) | **124125612512** / DOB **15-06-1985** |
+  | Super Star (Priya) | **12345671288** / DOB **22-03-1990** |
+  | Health Assure (Priya) | **124125612513** / DOB **22-03-1990** |
+  | Invalid OTP | **000000** |
+  | Invalid policy | **99999999999** |
+endlegend
+
+|#E0E7FF| **Entry — Intent or Menu** |
+start
+:User message;
+if (Natural language matches intent?) then (yes)
+  note right
+    Examples:
+    "download my policy" → POLICY_DOCUMENT
+    "id card" → ID_CARD_MSG
+    "80d certificate" → CERT_80D_MSG
+    "locate us" → LOCATE_US_MSG
+    "file claim" → CLAIM_MSG
+    "teleconsult" → TELECONSULT_MSG
+    "request document" → DOC_TYPE_MENU
+  end note
+  :Jump to target flow/node;
+else (no)
+  if (On MAIN_WELCOME or DOC_TYPE_MENU?) then (yes)
+    if (Unknown message?) then (yes)
+      :Fallback → MAIN_WELCOME;
+      note right: Analytics: UNKNOWN_INTENT
+    else (menu / greeting)
+      :Process menu selection;
+    endif
+  else (other nodes)
+    :Validate input at current node;
+  endif
+endif
+
+|#ECFDF5| **MAIN_MENU** |
+partition "MAIN_MENU" {
+  :MAIN_WELCOME (menu);
+  switch (User choice / intent)
+  case (Request Documents)
+    :SWITCH_REQUEST_DOCS;
+    :→ REQUEST_DOCUMENTS;
+  case (Locate Us)
+    :LOCATE_US_MSG → MAIN_END;
+  case (Claim)
+    :CLAIM_MSG → MAIN_END;
+  case (Teleconsultation)
+    :TELECONSULT_MSG → MAIN_END;
+  endswitch
+}
+
+|#FEF3C7| **REQUEST_DOCUMENTS** |
+partition "REQUEST_DOCUMENTS" {
+  :DOC_TYPE_MENU;
+  switch (Document type)
+  case (Policy Document)
+    :SWITCH_POLICY → POLICY_DOCUMENT;
+  case (ID Card)
+    :ID_CARD_MSG → REQ_DOCS_END;
+  case (80D Certificate)
+    :CERT_80D_MSG → REQ_DOCS_END;
+  endswitch
+}
+
+|#DBEAFE| **POLICY_DOCUMENT — Mobile path** |
+partition "POLICY_DOCUMENT — Mobile" {
+  :SEARCH_METHOD;
+  if (Mobile Number?) then (yes)
+    :ENTER_MOBILE;
+    note right: e.g. **9876543210** or **9999888877**
+    :CONFIRM_REGISTERED;
+    if (Registered mobile = Yes?) then (yes)
+      note right
+        **Scenario A** — same mobile
+        Input: **9876543210** → Yes
+        Policies: 12345671287, 124125612512
+      end note
+      :FETCH_POLICIES;
+    else (no)
+      note right
+        **Scenario B** — different chat mobile
+        Input: **9999888877** → No
+        Then registered: **9123456780**
+        OTP: **123456**
+        Policies: 12345671288, 124125612513
+      end note
+      :ENTER_REGISTERED_MOBILE;
+      :SEND_OTP → ENTER_OTP;
+      if (OTP valid?) then (yes **123456**)
+        :BRANCH_OTP ✓;
+        :FETCH_POLICIES;
+      else (no **000000**)
+        :INVALID_OTP → END_INVALID_OTP;
+        stop
+      endif
+    endif
+    :SELECT_POLICY;
+    note right: Pick **1** (Super Star) or **2** (Health Assure)
+    :RETURN_DOC_MOBILE;
+    :END_MOBILE;
+  endif
+}
+
+|#DBEAFE| **POLICY_DOCUMENT — Policy + DOB path** |
+partition "POLICY_DOCUMENT — Policy number" {
+  if (Policy Number?) then (yes)
+    :ENTER_POLICY;
+    note right: e.g. **12345671287**
+    :ENTER_DOB;
+    note right: **15-06-1985** (Rajesh) or **22-03-1990** (Priya)
+    :VALIDATE_POLICY → BRANCH_POLICY;
+    if (Policy + DOB valid?) then (yes)
+      :RETURN_DOC_POLICY;
+      :CONFIRM_WHATSAPP;
+      if (Share on WhatsApp?) then (yes)
+        :SEND_OTP_WA → ENTER_OTP_WA;
+        if (OTP **123456**?) then (yes)
+          :SHARE_WHATSAPP → END_WHATSAPP;
+        else (invalid)
+          :INVALID_OTP → END_INVALID_OTP;
+          stop
+        endif
+      else (no)
+        :END_NO_WHATSAPP;
+      endif
+    else (invalid e.g. **99999999999**)
+      :POLICY_INVALID → END_POLICY_INVALID;
+      stop
+    endif
+  endif
+}
+
+|#FCE7F3| **SESSION_WRAP_UP (after any flow END)** |
+partition "SESSION_WRAP_UP" {
+  :CONTINUE_PROMPT;
+  if (Continue?) then (yes)
+    :CONTINUE_TO_MAIN → MAIN_WELCOME;
+  else (no)
+    :RATING_PROMPT (1–5);
+    note right: e.g. select **5 - Excellent**
+    :SESSION_END;
+    stop
+  endif
+}
+
+:Any END node triggers wrap-up;
+→ SESSION_WRAP_UP;
+
+@enduml
+
+@startuml Flow Chatbot - Scenario Matrix
+title Scenario Coverage Matrix (Dummy Data Paths)
+skinparam packageStyle rectangle
+
+package "Happy paths" #E8F5E9 {
+  [S1: Intent → Policy via mobile (registered Yes)]
+  [S2: Intent → Policy via mobile (OTP path)]
+  [S3: Intent → Policy via policy+DOB]
+  [S4: Policy+DOB → WhatsApp share]
+  [S5: Menu → ID Card]
+  [S6: Menu → 80D Certificate]
+  [S7: Menu → Locate / Claim / Teleconsult]
+  [S8: Wrap-up → Continue → new task]
+  [S9: Wrap-up → Rate 1–5 → end]
+}
+
+package "Error / edge paths" #FFEBEE {
+  [E1: Invalid OTP on mobile path]
+  [E2: Invalid OTP on WhatsApp path]
+  [E3: Invalid policy or DOB]
+  [E4: Unknown intent → main menu fallback]
+  [E5: Invalid menu option retry]
+  [E6: Policy path — decline WhatsApp]
+}
+
+note bottom of [S1]
+  **9876543210** → Yes
+  → **12345671287** or **124125612512**
+  OTP: not required
+end note
+
+note bottom of [S2]
+  **9999888877** → No
+  → **9123456780** → OTP **123456**
+  → **12345671288** or **124125612513**
+end note
+
+note bottom of [S3]
+  Policy **12345671287**
+  DOB **15-06-1985**
+  → download, no WhatsApp
+end note
+
+@enduml

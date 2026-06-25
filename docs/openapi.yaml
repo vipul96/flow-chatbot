@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: Flow Chatbot API
+  description: Decision-tree chatbot with intent detection and multilingual support (en, hi, ta)
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+paths:
+  /api/chat/message:
+    post:
+      summary: Send a chat message
+      description: |
+        Start or continue a conversation. Omit sessionId on the first message.
+        Sessions are stored in Redis with a 30-minute TTL.
+      operationId: sendMessage
+      tags:
+        - Chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            examples:
+              greeting:
+                summary: Start with greeting
+                value:
+                  message: Hi
+              intentEnglish:
+                summary: Intent - policy document (English)
+                value:
+                  message: I want to download my policy document
+              intentHindi:
+                summary: Intent - policy document (Hindi)
+                value:
+                  message: मुझे अपनी पॉलिसी डाउनलोड करनी है
+                  language: hi
+              continueSession:
+                summary: Continue existing session
+                value:
+                  sessionId: f47ac10b-58cc-4372-a567-0e02b2c3d479
+                  message: "1"
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              examples:
+                mainMenu:
+                  summary: Main menu response
+                  value:
+                    sessionId: f47ac10b-58cc-4372-a567-0e02b2c3d479
+                    flowCode: MAIN_MENU
+                    nodeCode: MAIN_WELCOME
+                    message: "Hi! How can I help you today?\n1. Request Documents\n2. Locate Us\n3. Claim\n4. Teleconsultation"
+                    options:
+                      - id: REQUEST_DOCS
+                        label: Request Documents
+                      - id: LOCATE_US
+                        label: Locate Us
+                      - id: CLAIM
+                        label: Claim
+                      - id: TELECONSULT
+                        label: Teleconsultation
+                    expectsInput: true
+                    completed: false
+                    detectedIntent: null
+                    intentAcknowledgement: null
+                    language: en
+                intentDetected:
+                  summary: Intent detected - policy flow
+                  value:
+                    sessionId: f47ac10b-58cc-4372-a567-0e02b2c3d479
+                    flowCode: POLICY_DOCUMENT
+                    nodeCode: SEARCH_METHOD
+                    message: "Sure, I can help you download your policy document.\n\nHow would you like to search?\n1. Policy Number\n2. Mobile Number"
+                    options:
+                      - id: POLICY_NO
+                        label: Policy Number
+                      - id: MOBILE
+                        label: Mobile Number
+                    expectsInput: true
+                    completed: false
+                    detectedIntent: POLICY_DOCUMENT
+                    intentAcknowledgement: Sure, I can help you download your policy document.
+                    language: en
+        '400':
+          description: Bad request (invalid session, validation error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Session not found or expired
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: Existing session ID. Omit to start a new session.
+          example: f47ac10b-58cc-4372-a567-0e02b2c3d479
+        message:
+          type: string
+          description: User message (greeting, menu choice, natural language, OTP, etc.)
+          example: I want to download my policy document
+        language:
+          type: string
+          enum: [en, hi, ta]
+          description: Optional language override. Auto-detected if omitted.
+          example: hi
+
+    ChatResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        flowCode:
+          type: string
+          example: POLICY_DOCUMENT
+        nodeCode:
+          type: string
+          example: SEARCH_METHOD
+        message:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatOption'
+        expectsInput:
+          type: boolean
+        completed:
+          type: boolean
+          description: True only after user submits rating and session fully ends
+        fallbackToMain:
+          type: boolean
+          description: True when unknown request was redirected to main menu
+        detectedIntent:
+          type: string
+          nullable: true
+          example: POLICY_DOCUMENT
+        intentAcknowledgement:
+          type: string
+          nullable: true
+        language:
+          type: string
+          enum: [en, hi, ta]
+
+    ChatOption:
+      type: object
+      properties:
+        id:
+          type: string
+          example: MOBILE
+        label:
+          type: string
+          example: Mobile Number
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+
+tags:
+  - name: Chat
+    description: Chatbot conversation endpoints

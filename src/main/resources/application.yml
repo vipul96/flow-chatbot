@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: flow-chatbot
+  datasource:
+    url: jdbc:mysql://localhost:3306/flow_chatbot?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: chatbot
+    password: chatbot
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+server:
+  port: 8080
+
+chatbot:
+  session:
+    ttl-minutes: 30
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha

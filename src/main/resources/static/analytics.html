@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Analytics</title>
+    <link rel="stylesheet" href="/css/chat.css">
+    <link rel="stylesheet" href="/css/analytics.css">
+</head>
+<body>
+    <div class="app analytics-app">
+        <header class="header">
+            <h1>Chatbot Analytics</h1>
+            <p class="subtitle">Usage insights · top queries · feature requests</p>
+            <div class="analytics-toolbar">
+                <label>Last <input id="days-input" type="number" min="1" max="365" value="30" /> days</label>
+                <button type="button" id="refresh-btn">Refresh</button>
+                <a href="/" class="link-btn">← Back to chat</a>
+            </div>
+        </header>
+
+        <section id="overview" class="stats-grid"></section>
+
+        <div class="panels">
+            <section class="panel">
+                <h2>Most searched queries</h2>
+                <ul id="top-queries" class="rank-list"></ul>
+            </section>
+            <section class="panel highlight">
+                <h2>Upcoming features (unknown requests)</h2>
+                <p class="panel-hint">Repeated messages we couldn't match — candidates for new intents.</p>
+                <ul id="upcoming-features" class="rank-list"></ul>
+            </section>
+            <section class="panel">
+                <h2>Intent usage</h2>
+                <ul id="intent-usage" class="rank-list"></ul>
+            </section>
+            <section class="panel">
+                <h2>Flow completions</h2>
+                <ul id="flow-completions" class="rank-list"></ul>
+            </section>
+            <section class="panel">
+                <h2>Menu selections</h2>
+                <ul id="menu-selections" class="rank-list"></ul>
+            </section>
+            <section class="panel">
+                <h2>Ratings</h2>
+                <ul id="ratings" class="rank-list"></ul>
+            </section>
+            <section class="panel">
+                <h2>Languages</h2>
+                <ul id="languages" class="rank-list"></ul>
+            </section>
+        </div>
+    </div>
+    <script src="/js/analytics.js"></script>
+</body>
+</html>
